@@ -42,10 +42,19 @@
   .seg button.on{background:var(--segon);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 1px rgba(0,0,0,.1)}
   .pad{padding:12px 16px}
   .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 12px 8px}
-  .tile{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--fill);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:56px}
+  .tile{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--fill);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:56px;border:none;text-align:left;width:100%;transition:transform .08s,background .08s}
+  .tile:active,.tile.act{transform:scale(.97);background:var(--blue-s)}
+  .dchev{color:var(--sub);font-size:14px;margin-left:4px}
+  .group{position:relative}
+  .dd{position:fixed;z-index:30;background:var(--card);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 .5px var(--sep);overflow:hidden;animation:ddin .1s ease-out;overflow-y:auto}
+  @keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .ddo{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:none;padding:11px 14px;font-size:16px;text-align:left;cursor:pointer;min-height:44px}
+  .ddo+.ddo{border-top:.5px solid var(--sep)}
+  .ddo:active{background:var(--fill)}
+  .ddo.on{color:var(--blue);font-weight:600}
+  .ck{color:var(--blue)}
   .tile .tl{font-size:12px;color:var(--sub)}
   .tile .tv{font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
-  .tile select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px;cursor:pointer}
   .sum{font-size:14px;color:var(--sub);margin:4px 2px 10px}
   .btn{display:block;width:100%;border:none;border-radius:12px;padding:11px;font-size:16px;font-weight:600;background:var(--blue);color:#fff;cursor:pointer;min-height:44px}
   .btn.plain{background:var(--card);color:var(--blue)}
@@ -146,7 +155,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261206202243";
+const VERSION = "20261206202631";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -215,12 +224,13 @@ function home(){
   if(full){ const v=PAST[cfg.year][cfg.subj], nc=(v.nc||[]).length;
     summary=`整份試題・${v.qs.length} 題${nc?`＋非選 ${nc} 題（不計分）`:""}${exam?`・${v.min} 分鐘`:"・不計時"}`; }
   else { const n=pool().length; summary=`從 ${n} 題隨機抽 ${Math.min(cfg.rc,n)} 題${exam?"・計時":"・不計時"}`; }
-  const tile=(id,label,opts,val)=>`<label class="tile"><span class="tl">${label}</span><span class="tv">${pick(opts,val)}<span class="chev">›</span></span>${sel(id,opts,val)}</label>`;
+  const tile=(id,label,opts,val)=>`<button class="tile" data-dd="${id}"><span class="tl">${label}</span><span class="tv">${pick(opts,val)}<span class="dchev">⌄</span></span></button>`;
+  const DD={fy:[yOpts,cfg.year,v=>cfg.year=v],fs:[sOpts,cfg.subj,v=>cfg.subj=v],fm:[mOpts,cfg.mode,v=>{cfg.mode=v;store.set("mode",v);}],rc:[[5,10,20,30,50].map(n=>[n,n+" 題"]),cfg.rc,v=>cfg.rc=+v]};
   app.innerHTML=`
   <div class="large">會考模擬測驗</div>
   <div class="group">
     <div class="tiles">${tile("fy","年度",yOpts,cfg.year)}${tile("fs","科別",sOpts,cfg.subj)}${tile("fm","模式",mOpts,cfg.mode)}</div>
-    ${full?"":`<div class="cell"><span>題數</span><span class="v">${cfg.rc} 題<span class="chev">›</span></span>${sel("rc",[5,10,20,30,50].map(n=>[n,n+" 題"]),cfg.rc)}</div>`}
+    ${full?"":`<div class="cell" data-dd="rc" style="cursor:pointer"><span>題數</span><span class="v">${cfg.rc} 題<span class="chev">›</span></span></div>`}
     <div class="pad" style="padding-top:4px"><div class="sum">${summary}</div><button class="btn" id="go">${exam?"開始考試":"開始練習"}</button></div>
   </div>
   <div class="foot">選定年度和科別就是整份試題；選「全部」則隨機抽題。${exam?"考試：計時，交卷後才看答案。":"練習：不計時，作答後按「顯示答案」。"}</div>
@@ -244,10 +254,17 @@ function home(){
   <div class="foot" style="margin-top:28px">歷屆試題、答案與評分指引來源：國立臺灣師範大學心理與教育測驗研究發展中心「國中教育會考」公告資料，僅供非營利練習使用。英語只含閱讀測驗。</div>`;
 
   const g=id=>document.getElementById(id);
-  g("fy").onchange=e=>{cfg.year=e.target.value; home();};
-  g("fs").onchange=e=>{cfg.subj=e.target.value; home();};
-  g("fm").onchange=e=>{cfg.mode=e.target.value; store.set("mode",cfg.mode); home();};
-  if(g("rc")) g("rc").onchange=e=>{cfg.rc=+e.target.value; home();};
+  app.querySelectorAll("[data-dd]").forEach(el=>el.onclick=e=>{
+    e.stopPropagation(); const k=el.dataset.dd, [opts,val,set]=DD[k];
+    const old=document.getElementById("dd"); const same=old&&old.dataset.k===k; closeDD(); if(same) return;
+    const er=el.getBoundingClientRect(), VW=document.documentElement.clientWidth, VH=window.innerHeight;
+    const m=document.createElement("div"); m.id="dd"; m.className="dd"; m.dataset.k=k;
+    m.innerHTML=opts.map(([v,t])=>`<button class="ddo ${v==val?"on":""}" data-v="${v}"><span>${t}</span><span class="ck">${v==val?"✓":""}</span></button>`).join("");
+    const w=Math.max(er.width,150); let left=Math.min(er.left, VW-10-w);
+    m.style.cssText=`left:${Math.max(10,left)}px;top:${er.bottom+6}px;width:${w}px;max-height:${Math.max(160,VH-er.bottom-20)}px`;
+    document.body.appendChild(m); el.classList.add("act");
+    m.querySelectorAll(".ddo").forEach(o=>o.onclick=ev=>{ ev.stopPropagation(); set(o.dataset.v); closeDD(); home(); });
+  });
   g("go").onclick=async()=>{
     if(full){ const s=cfg.subj, v=PAST[cfg.year][s];
       const qs=[...v.qs.map(q=>BYID[`${cfg.year}-${s}-${q.n}`]), ...(v.nc||[]).map(q=>BYID[`${cfg.year}-${s}-nc${q.n}`])];
@@ -481,6 +498,10 @@ function info(){
 }
 
 home();
+
+function closeDD(){ const d=document.getElementById("dd"); if(d) d.remove(); document.querySelectorAll(".act").forEach(x=>x.classList.remove("act")); }
+document.addEventListener("click",e=>{ if(!e.target.closest||!e.target.closest("#dd")) closeDD(); });
+window.addEventListener("scroll",()=>closeDD(),{passive:true});
 
 /* 電腦鍵盤：空白鍵／→ 下一題，← 上一題，A–D 作答 */
 const onQ=()=>run && document.querySelector(".qcard");
