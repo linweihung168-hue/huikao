@@ -124,6 +124,9 @@
   .pbar{height:4px;background:var(--fill);border-radius:2px;margin-top:8px;overflow:hidden}
   .pbar i{display:block;height:100%;width:0;background:var(--blue)}
   .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);background:var(--ink);color:var(--bg);font-size:14px;padding:9px 16px;border-radius:999px;z-index:60}
+  .kbh{display:none}
+  @media (hover:hover) and (pointer:fine){ .kbh{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;align-items:center;font-size:12px;color:var(--sub);margin-top:12px} }
+  kbd{display:inline-block;min-width:20px;padding:1px 6px;border:.5px solid var(--sep);border-bottom-width:2px;border-radius:5px;font-family:inherit;font-size:11px;background:var(--card);color:var(--ink);text-align:center;line-height:1.5}
   .navbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .big{font-size:56px;font-weight:700;line-height:1}
   table{width:100%;border-collapse:collapse;font-size:15px}
@@ -155,7 +158,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261206202631";
+const VERSION = "20261206202844";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -366,6 +369,7 @@ function show(){
     <button class="btn plain" id="prev" ${r.cur===0?"disabled":""}>上一題</button>
     ${last&&!r.done?`<button class="btn" id="sub">交卷</button>`:`<button class="btn" id="next" ${last?"disabled":""}>下一題</button>`}
   </div>
+  <div class="kbh"><span><kbd>空白鍵</kbd> 或 <kbd>→</kbd> 下一題</span><span><kbd>←</kbd> 上一題</span><span><kbd>A</kbd>–<kbd>${L[(q.no||4)-1]}</kbd> 作答</span></div>
 `;
 
   const g=id=>document.getElementById(id);
