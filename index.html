@@ -146,7 +146,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261206201923";
+const VERSION = "20261206202243";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -273,14 +273,14 @@ async function reviewHist(h){
   const qs=keep.map(p=>p[0]);
   if(!await ensure(qs)) return;
   run={qs, ans:keep.map(p=>p[1]), mark:new Set(), shown:new Set(), cur:0,
-       mode:h.m||"exam", label:h.s, start:0, limit:0, done:true, ordered:!!h.o, used:h.t||0, fromHist:true, navOpen:window.innerWidth>=700};
+       mode:h.m||"exam", label:h.s, start:0, limit:0, done:true, ordered:!!h.o, used:h.t||0, fromHist:true, navOpen:false};
   result();
 }
 
 /* ===== 作答 ===== */
 function start(qs,label,limit,ordered,forceMode){
   run={qs, ans:Array(qs.length).fill(null), mark:new Set(), shown:new Set(), cur:0,
-       mode:forceMode||cfg.mode, label, start:Date.now(), limit, done:false, ordered, navOpen:window.innerWidth>=700};
+       mode:forceMode||cfg.mode, label, start:Date.now(), limit, done:false, ordered, navOpen:false};
   clearInterval(tick); stopAudio();
   if(ordered && qs[0] && qs[0].s==="lis" && run.mode==="exam") run.seq=PAST[qs[0].y].lis.seq;
   if(limit) tick=setInterval(()=>{ const el=document.getElementById("clock"); const left=limit-Math.floor((Date.now()-run.start)/1000);
