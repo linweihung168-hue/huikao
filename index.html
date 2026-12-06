@@ -80,6 +80,11 @@
   .qhead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:.5px solid var(--sep)}
   .qt{flex:1;display:flex;flex-direction:column;line-height:1.25}
   .qt .no{font-weight:700;font-size:17px}
+  .trow{display:flex;align-items:center;gap:8px}
+  .sa{border:1px solid var(--sep);background:var(--card);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.5}
+  .sa.on{background:#ffcc00;border-color:#e6b800;color:#5c4700}
+  .topans{display:flex;align-items:center;gap:10px;margin:0 6px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,204,0,.14);border:1px solid rgba(230,184,0,.55);font-weight:600;font-size:15px}
+  .topans .ab{width:28px;height:28px;border-radius:50%;background:#ffcc00;color:#5c4700;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
   .qt .meta{color:var(--sub);font-size:12px;margin-top:2px}
   .ib{border:none;background:var(--fill);border-radius:999px;min-width:40px;height:36px;padding:0 10px;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:3px;justify-content:center}
   .ib small{font-size:11px;color:var(--blue)}
@@ -141,7 +146,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261206201232";
+const VERSION = "20261206201740";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -296,16 +301,17 @@ function show(){
   const prev=r.qs[r.cur-1], sameGroup=q.g&&prev&&prev.g===q.g&&r.ordered;
   let body=(q.g?`<details class="passage" ${sameGroup?"":"open"}><summary>閱讀材料${sameGroup?"（同上一題）":""}</summary><div class="sx"><img class="qimg" src="${IMG[q.g]}" alt="閱讀材料"></div></details>`:"")
     + `<div class="sx"><img class="qimg" src="${IMG[q.img]}" alt="第${num(r,r.cur)}題"></div>`;
-  const showBtn=practice&&!r.done?`<button class="btn soft" id="showans">${reveal?"隱藏答案":(q.nc?"顯示評分指引":"顯示答案")}</button>`:"";
+  const showBtn="";
+  const topAns=(reveal&&!q.nc)?`<div class="topans"><span class="ab">${L[q.a]}</span>正確答案：${L[q.a]}</div>`:"";
+  body=topAns+body;
   if(q.nc){
-    body+=`<div class="ansbox info">非選擇題：請在紙上寫出完整解題過程，不列入計分。${reveal?"":practice?"寫完後按「顯示答案」看評分指引。":"交卷後可看評分指引與滿分樣卷。"}</div>`;
+    body+=`<div class="ansbox info">非選擇題：請在紙上寫出完整解題過程，不列入計分。${reveal?"":practice?"寫完後按題號旁的「顯示答案」看評分指引。":"交卷後可看評分指引與滿分樣卷。"}</div>`;
     body+=showBtn;
     if(reveal&&q.ans) body+=`<div class="ansbox"><b>官方評分指引與三級分（滿分）樣卷</b></div><div class="ansimgs">${q.ans.map(k=>`<img class="qimg" src="${IMG[k]}" alt="評分指引">`).join("")}</div>`;
   } else {
     if(q.au && !(r.seq&&!r.done)) body+=`<div class="player"><button class="pp" id="pp" aria-label="播放">${AU.src.endsWith(q.au)&&!AU.paused?"❚❚":"▶"}</button><input type="range" id="seek" min="0" max="100" value="0" step="0.1"><span class="pt" id="ptime">0:00</span></div><div class="prow"><button class="pill" id="rp">↺ 重聽</button>${practice||r.done?`<button class="pill ${AU.playbackRate<1?"blue":""}" id="spd">${AU.playbackRate<1?"0.75×":"1×"}</button>`:""}</div>`;
     body+=`<div class="abcd" style="grid-template-columns:repeat(${q.no||4},minmax(0,1fr))">${L.slice(0,q.no||4).map((l,i)=>`<button class="opt ${cls(i)}" data-i="${i}" ${r.done?"disabled":""}>${l}</button>`).join("")}</div>`+showBtn;
-    if(reveal){ const v=picked===null?"未作答 ・ ":picked===q.a?"答對了 ・ ":"答錯了 ・ ";
-      body+=`<div class="ansbox ${picked!==q.a?"bad":""}"><b>${v}正確答案：${L[q.a]}</b>${picked!==null&&picked!==q.a?`（你選 ${L[picked]}）`:""}</div>`; }
+
   }
   const dots=r.qs.map((qq,i)=>{
     let c=(i===r.cur?"cur ":"")+(r.mark.has(i)?"mk ":"");
@@ -333,7 +339,7 @@ function show(){
   </details>
   <div class="qcard">
     <div class="qhead">
-      <div class="qt"><span class="no">${q.nc?`非選擇題 ${q.n}`:`第 ${num(r,r.cur)} 題`}</span><span class="meta">${SUBJECTS[q.s].name}・${q.y} 年${q.nc?"非選":"第 "+q.n+" 題"}</span></div>
+      <div class="qt"><span class="trow"><span class="no">${q.nc?`非選擇題 ${q.n}`:`第 ${num(r,r.cur)} 題`}</span>${practice&&!r.done?`<button class="sa ${reveal?"on":""}" id="showans">${reveal?"隱藏答案":"顯示答案"}</button>`:""}</span><span class="meta">${SUBJECTS[q.s].name}・${q.y} 年${q.nc?"非選":"第 "+q.n+" 題"}</span></div>
       <button class="ib" id="zoombtn" aria-label="字級">Aa<small>${["","","大","特大"][ZL.findIndex(z=>z[0]==zoomLv)+1]}</small></button>
       ${!r.done?`<button class="ib ${r.mark.has(r.cur)?"mk":""}" id="mark" aria-label="標記">${r.mark.has(r.cur)?"★":"☆"}</button>`:""}
     </div>
