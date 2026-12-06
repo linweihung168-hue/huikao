@@ -56,7 +56,10 @@
     margin:0 -16px;padding:calc(env(safe-area-inset-top) + 4px) 16px 4px;border-bottom:.5px solid var(--sep)}
   .toprow{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .toprow .ttl{font-size:15px;font-weight:600;text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;min-width:56px;text-align:right}
+  .timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;text-align:right}
+  .tr{display:flex;align-items:center;gap:10px;min-width:56px;justify-content:flex-end}
+  .link.sub{font-weight:600;white-space:nowrap}
+  .confirm{position:sticky;top:calc(env(safe-area-inset-top) + 52px);z-index:4;margin-top:10px;background:var(--red-s);color:var(--red);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
   .timer.warn{color:var(--red)}
   details.nav{background:var(--card);border-radius:12px;margin-top:12px}
   details.nav summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer;font-weight:600;font-size:15px;min-height:46px}
@@ -301,7 +304,7 @@ function show(){
   <div class="top"><div class="toprow">
     <button class="link" id="quit">‹ ${r.done?(r.fromHist?"首頁":"成績"):"離開"}</button>
     <span class="ttl">${esc(r.label)}${r.done?"・檢討":practice?"・練習":"・考試"}</span>
-    <span class="timer ${left&&left<300?"warn":""}" id="clock">${r.limit&&!r.done?fmt(left):""}</span>
+    <span class="tr"><span class="timer ${left&&left<300?"warn":""}" id="clock">${r.limit&&!r.done?fmt(left):""}</span>${!r.done?`<button class="link sub" id="sub2">交卷</button>`:""}</span>
   </div></div>
   <details class="nav" ${r.navOpen?"open":""} id="nav">
     <summary><span><svg class="arr" width="9" height="14" viewBox="0 0 9 14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>題號導覽</span><span style="color:var(--sub);font-weight:400">${r.done?`答對 ${sc.filter(i=>r.ans[i]===r.qs[i].a).length}`:answered} / ${sc.length}</span></summary>
@@ -320,7 +323,7 @@ function show(){
     <button class="btn plain" id="prev" ${r.cur===0?"disabled":""}>上一題</button>
     ${last&&!r.done?`<button class="btn" id="sub">交卷</button>`:`<button class="btn" id="next" ${last?"disabled":""}>下一題</button>`}
   </div>
-  ${!r.done&&!last?`<div style="height:10px"></div><button class="btn plain" id="sub2" style="color:var(--red)">提早交卷</button>`:""}`;
+`;
 
   const g=id=>document.getElementById(id);
   const go=i=>{ r.cur=i; show(); window.scrollTo(0,0); };
@@ -337,7 +340,9 @@ function show(){
   ["sub","sub2"].forEach(id=>{ const b=g(id); if(b) b.onclick=()=>{
     const blank=sc.filter(i=>r.ans[i]===null).length, mk=r.mark.size;
     if((blank||mk)&&!confirmSubmit){ confirmSubmit=true;
-      b.textContent=[blank?`${blank} 題未作答`:"",mk?`${mk} 題已標記`:""].filter(Boolean).join("、")+"，再按一次交卷"; return; }
+      const msg=[blank?`${blank} 題未作答`:"",mk?`${mk} 題已標記`:""].filter(Boolean).join("、")+"，按右上角「確認交卷」送出";
+      if(id==="sub") b.textContent=msg; else { b.textContent="確認交卷"; const c=document.createElement("div"); c.className="confirm"; c.textContent=msg; g("nav").before(c); }
+      return; }
     finish(false); };});
   const qb=g("quit"); qb.onclick=()=>{
     if(r.done) return r.fromHist?home():result();
