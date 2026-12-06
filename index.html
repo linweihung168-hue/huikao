@@ -146,7 +146,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261206201740";
+const VERSION = "20261206201923";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -481,6 +481,19 @@ function info(){
 }
 
 home();
+
+/* 電腦鍵盤：空白鍵／→ 下一題，← 上一題，A–D 作答 */
+const onQ=()=>run && document.querySelector(".qcard");
+document.addEventListener("keydown",e=>{
+  if(!onQ() || e.ctrlKey||e.metaKey||e.altKey) return;
+  const t=e.target; if(t && (t.tagName==="INPUT"||t.tagName==="SELECT"||t.tagName==="TEXTAREA")) return;
+  const g=id=>document.getElementById(id);
+  if(e.key===" "||e.key==="ArrowRight"){ e.preventDefault(); const n=g("next"); if(n&&!n.disabled) n.click(); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); const p=g("prev"); if(p&&!p.disabled) p.click(); }
+  else if(/^[a-dA-D]$/.test(e.key)){ const i="abcd".indexOf(e.key.toLowerCase()); const o=document.querySelectorAll(".opt")[i]; if(o&&!o.disabled){ e.preventDefault(); o.click(); } }
+});
+document.addEventListener("keyup",e=>{ if(e.key===" "&&onQ()) e.preventDefault(); });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("button"); if(b) setTimeout(()=>{ try{ document.activeElement&&document.activeElement.blur(); }catch(x){} },0); });
 
 /* 自動更新：開啟或回到 App 時檢查新版本 */
 async function checkUpdate(){
