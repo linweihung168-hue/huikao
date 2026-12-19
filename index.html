@@ -161,7 +161,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261219215944";
+const VERSION = "20261219220334";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -228,8 +228,11 @@ function home(){
   const mOpts=[["exam","考試"],["practice","練習"]];
   const full=cfg.year!=="all"&&cfg.subj!=="all";
   const pick=(o,v)=>o.find(x=>x[0]==v)[1];
+  const bkFull=full&&(cfg.subj==="sci"||cfg.subj==="soc"), part=bkFull&&cfg.bk>0;
   let summary;
-  if(full){ const v=PAST[cfg.year][cfg.subj], nc=(v.nc||[]).length;
+  if(part){ const v=PAST[cfg.year][cfg.subj], k=v.qs.filter(q=>q.b<=cfg.bk).length;
+    summary=`整份試題中 ${pick(BKO,cfg.bk)}的 ${k} 題（共 ${v.qs.length} 題）${exam?"・計時":"・不計時"}`; }
+  else if(full){ const v=PAST[cfg.year][cfg.subj], nc=(v.nc||[]).length;
     summary=`整份試題・${v.qs.length} 題${nc?`＋非選 ${nc} 題（不計分）`:""}${exam?`・${v.min} 分鐘`:"・不計時"}`; }
   else { const n=pool().length; summary=n?`從 ${n} 題隨機抽 ${Math.min(cfg.rc,n)} 題${exam?"・計時":"・不計時"}`:"數學不在範圍篩選內，請改選其他科別"; }
   const tile=(id,label,opts,val)=>`<button class="tile" data-dd="${id}"><span class="tl">${label}</span><span class="tv">${pick(opts,val)}<span class="dchev">⌄</span></span></button>`;
@@ -238,11 +241,11 @@ function home(){
   <div class="large">會考模擬測驗</div>
   <div class="group">
     <div class="tiles">${tile("fy","年度",yOpts,cfg.year)}${tile("fs","科別",sOpts,cfg.subj)}${tile("fm","模式",mOpts,cfg.mode)}</div>
-    ${full?"":`<div class="cell" data-dd="rc" style="cursor:pointer"><span>題數</span><span class="v">${cfg.rc} 題<span class="chev">›</span></span></div>
-    <div class="cell" data-dd="bk" style="cursor:pointer"><span>範圍</span><span class="v">${pick(BKO,cfg.bk)}<span class="chev">›</span></span></div>`}
+    ${full?"":`<div class="cell" data-dd="rc" style="cursor:pointer"><span>題數</span><span class="v">${cfg.rc} 題<span class="chev">›</span></span></div>`}
+    ${!full||bkFull?`<div class="cell" data-dd="bk" style="cursor:pointer"><span>範圍</span><span class="v">${pick(BKO,cfg.bk)}<span class="chev">›</span></span></div>`:""}
     <div class="pad" style="padding-top:4px"><div class="sum">${summary}</div><button class="btn" id="go" ${!full&&!pool().length?"disabled":""}>${exam?"開始考試":"開始練習"}</button></div>
   </div>
-  <div class="foot">選定年度和科別就是整份試題；選「全部」則隨機抽題。${!full&&cfg.bk?"範圍：自然、社會只抽該冊數內的題目（依課綱冊次推估）；國文、英語不分冊；不含數學。":""}${exam?"考試：計時，交卷後才看答案。":"練習：不計時，作答後按「顯示答案」。"}</div>
+  <div class="foot">選定年度和科別就是整份試題；選「全部」則隨機抽題。${(!full||bkFull)&&cfg.bk?"範圍：自然、社會只抽該冊數內的題目（依課綱冊次推估）；國文、英語不分冊；不含數學。":""}${exam?"考試：計時，交卷後才看答案。":"練習：不計時，作答後按「顯示答案」。"}</div>
 
   <div class="sec">複習</div>
   <div class="group">
@@ -275,7 +278,10 @@ function home(){
     m.querySelectorAll(".ddo").forEach(o=>o.onclick=ev=>{ ev.stopPropagation(); set(o.dataset.v); closeDD(); home(); });
   });
   g("go").onclick=async()=>{
-    if(full){ const s=cfg.subj, v=PAST[cfg.year][s];
+    if(part){ const s=cfg.subj, v=PAST[cfg.year][s];
+      const qs=v.qs.filter(q=>q.b<=cfg.bk).map(q=>BYID[`${cfg.year}-${s}-${q.n}`]);
+      if(await ensure(qs)) start(qs, `${cfg.year} 年${SUBJECTS[s].name}・${pick(BKO,cfg.bk).replace(/ /g,"")}`, exam?qs.reduce((t,q)=>t+SUBJECTS[q.s].per,0):0, true);
+    } else if(full){ const s=cfg.subj, v=PAST[cfg.year][s];
       const qs=[...v.qs.map(q=>BYID[`${cfg.year}-${s}-${q.n}`]), ...(v.nc||[]).map(q=>BYID[`${cfg.year}-${s}-nc${q.n}`])];
       if(await ensure(qs)) start(qs, `${cfg.year} 年${SUBJECTS[s].name}`, exam?v.min*60:0, true);
     } else { const qs=shuffle(pool()).slice(0,cfg.rc);
