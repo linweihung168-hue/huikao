@@ -165,7 +165,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261220100509";
+const VERSION = "20261220100754";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -279,7 +279,6 @@ function home(){
     <summary class="cell"><span><svg class="arr" width="9" height="14" viewBox="0 0 9 14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>解析怪怪的題目</span><span class="v">${flags.length} 題
       <button class="pill" id="fcp">複製清單</button><button class="pill" id="fclr">清除</button></span></summary>
     <div class="flist">${flags.map(fLabel).map(esc).join("<br>")}</div>
-    <div class="foot" style="margin:0 16px 12px">按「複製清單」後，用 LINE 傳給家長就可以了。</div>
   </details>`:""}
 
   <div class="foot" style="margin-top:28px">歷屆試題、答案與評分指引來源：國立臺灣師範大學心理與教育測驗研究發展中心「國中教育會考」公告資料，僅供非營利練習使用。</div>`;
