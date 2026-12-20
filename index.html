@@ -96,6 +96,10 @@
   .expl{margin:14px 6px 4px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--sep);font-size:16px;line-height:1.7}
   .expl .eh{font-weight:700;font-size:15px;color:var(--blue);margin-bottom:4px}
   .expl .en{margin-top:8px;font-size:12px;color:var(--sub)}
+  .expl .xf{display:flex;justify-content:flex-end;margin-top:8px}
+  .xb{border:.5px solid var(--sep);background:var(--bg);color:var(--sub);font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;cursor:pointer}
+  .xb.on{color:var(--blue);border-color:var(--blue);background:var(--card)}
+  .flist{padding:4px 16px 12px;font-size:15px;line-height:1.9}
   .topans .ab{width:28px;height:28px;border-radius:50%;background:#ffcc00;color:#5c4700;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
   .qt .meta{color:var(--sub);font-size:12px;margin-top:2px}
   .ib{border:none;background:var(--fill);border-radius:999px;min-width:40px;height:36px;padding:0 10px;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:3px;justify-content:center}
@@ -161,7 +165,7 @@
 {
 const SUBJECTS = { chi:{name:"國文",per:100}, eng:{name:"英語",per:84}, lis:{name:"英語聽力",per:75}, math:{name:"數學",per:170}, sci:{name:"自然",per:84}, soc:{name:"社會",per:78} };
 const ORDER = ["chi","eng","lis","math","sci","soc"];
-const VERSION = "20261220091548";
+const VERSION = "20261220100253";
 const AU = new Audio(); AU.preload="auto";
 let seqI=-1;
 function stopAudio(){ try{ AU.pause(); }catch(e){} AU.onended=null; seqI=-1; }
@@ -206,7 +210,8 @@ let zoomLv=store.get("zoom",1);
 const ZL=[[1,"字級 標準"],[1.3,"字級 大"],[1.6,"字級 特大"]];
 function sizeImgs(){ app.querySelectorAll(".qimg").forEach(im=>{ const f=()=>{ const fr=im.naturalWidth/1200; im.style.width=Math.min(100*zoomLv, Math.max(fr,0.3)*180*zoomLv)+"%"; }; im.complete&&im.naturalWidth?f():im.onload=f; }); }
 let pendingUpdate=false;
-let run=null, tick=null, confirmSubmit=false, histOpen=false, clearArmed=false;
+let run=null, tick=null, confirmSubmit=false, histOpen=false, clearArmed=false, flagOpen=false;
+function fLabel(id){ const q=BYID[id]; return `${q.y} 年${SUBJECTS[q.s].name} 第 ${q.n} 題`; }
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
@@ -223,6 +228,7 @@ function home(){
   const exam=cfg.mode==="exam";
   const wrong=store.get("wrong",[]).filter(id=>BYID[id]);
   const hist=store.get("hist",[]);
+  const flags=store.get("flag",[]).filter(id=>BYID[id]);
   const yOpts=[["all","全部年度"],...YEARS.map(y=>[y,y+" 年"])];
   const sOpts=[["all","全部科別"],...ORDER.map(k=>[k,SUBJECTS[k].name])];
   const mOpts=[["exam","考試"],["practice","練習"]];
@@ -263,6 +269,14 @@ function home(){
       :`<div class="pad" style="color:var(--sub);font-size:15px">還沒有紀錄</div>`}
   </details>
 
+  ${flags.length?`<div style="height:22px"></div>
+  <details class="group" id="flg" ${flagOpen?"open":""}>
+    <summary class="cell"><span><svg class="arr" width="9" height="14" viewBox="0 0 9 14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>解析怪怪的題目</span><span class="v">${flags.length} 題
+      <button class="pill" id="fcp">複製清單</button><button class="pill" id="fclr">清除</button></span></summary>
+    <div class="flist">${flags.map(fLabel).map(esc).join("<br>")}</div>
+    <div class="foot" style="margin:0 16px 12px">按「複製清單」後，用 LINE 傳給家長就可以了。</div>
+  </details>`:""}
+
   <div class="foot" style="margin-top:28px">歷屆試題、答案與評分指引來源：國立臺灣師範大學心理與教育測驗研究發展中心「國中教育會考」公告資料，僅供非營利練習使用。</div>`;
 
   const g=id=>document.getElementById(id);
@@ -301,6 +315,19 @@ function home(){
     if(!clearArmed){ clearArmed=true; clr.textContent="確定清除？"; clr.className="pill red"; return; }
     store.set("hist",[]); histOpen=false; home(); };
   app.querySelectorAll(".hrow").forEach(tr=>tr.onclick=()=>reviewHist(hist[+tr.dataset.h]));
+  const fg=g("flg");
+  if(fg){
+    fg.querySelector("summary").onclick=e=>{ if(e.target.closest(".pill")) return; e.preventDefault(); flagOpen=!flagOpen; fg.open=flagOpen; };
+    const fcp=g("fcp"); fcp.onclick=async e=>{ e.preventDefault(); e.stopPropagation();
+      const t="解析怪怪的題目：\n"+flags.map(fLabel).join("\n");
+      let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(err){
+        const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select();
+        try{ ok=document.execCommand("copy"); }catch(e2){} ta.remove(); }
+      fcp.textContent=ok?"已複製 ✓":"複製失敗"; setTimeout(()=>{ fcp.textContent="複製清單"; },1800); };
+    let fArmed=false; const fc=g("fclr"); fc.onclick=e=>{ e.preventDefault(); e.stopPropagation();
+      if(!fArmed){ fArmed=true; fc.textContent="確定清除？"; fc.className="pill red"; return; }
+      store.set("flag",[]); flagOpen=false; home(); };
+  }
 }
 
 async function reviewHist(h){
@@ -347,7 +374,7 @@ function show(){
   } else {
     if(q.au && !(r.seq&&!r.done)) body+=`<div class="player"><button class="pp" id="pp" aria-label="播放">${AU.src.endsWith(q.au)&&!AU.paused?"❚❚":"▶"}</button><input type="range" id="seek" min="0" max="100" value="0" step="0.1"><span class="pt" id="ptime">0:00</span></div><div class="prow"><button class="pill" id="rp">↺ 重聽</button>${practice||r.done?`<button class="pill ${AU.playbackRate<1?"blue":""}" id="spd">${AU.playbackRate<1?"0.75×":"1×"}</button>`:""}</div>`;
     body+=`<div class="abcd" style="grid-template-columns:repeat(${q.no||4},minmax(0,1fr))">${L.slice(0,q.no||4).map((l,i)=>`<button class="opt ${cls(i)}" data-i="${i}" ${r.done?"disabled":""}>${l}</button>`).join("")}</div>`+showBtn;
-    if(reveal&&IMG["x:"+q.id]) body+=`<div class="expl"><div class="eh">解析</div>${esc(IMG["x:"+q.id]).replace(/\n/g,"<br>")}<div class="en">解析由 AI 撰寫，僅供參考；答案以心測中心公布為準。</div></div>`;
+    if(reveal&&IMG["x:"+q.id]) body+=`<div class="expl"><div class="eh">解析</div>${esc(IMG["x:"+q.id]).replace(/\n/g,"<br>")}<div class="en">解析由 AI 撰寫，僅供參考；答案以心測中心公布為準。</div><div class="xf"><button class="xb ${store.get("flag",[]).includes(q.id)?"on":""}" id="xflag">${store.get("flag",[]).includes(q.id)?"✓ 已記下，再按取消":"這題解析怪怪的"}</button></div></div>`;
 
   }
   const dots=r.qs.map((qq,i)=>{
@@ -398,6 +425,7 @@ function show(){
   sizeImgs(); bindAudio(q);
   g("zoombtn").onclick=()=>{ const i=ZL.findIndex(z=>z[0]==zoomLv); zoomLv=ZL[(i+1)%ZL.length][0]; store.set("zoom",zoomLv); show(); };
   if(g("showans")) g("showans").onclick=()=>{ r.shown.has(r.cur)?r.shown.delete(r.cur):r.shown.add(r.cur); show(); };
+  if(g("xflag")) g("xflag").onclick=()=>{ const f=store.get("flag",[]), i=f.indexOf(q.id); if(i<0) f.push(q.id); else f.splice(i,1); store.set("flag",f); show(); };
   if(g("mark")) g("mark").onclick=()=>{ r.mark.has(r.cur)?r.mark.delete(r.cur):r.mark.add(r.cur); show(); };
   g("prev").onclick=()=>go(r.cur-1);
   if(g("next")) g("next").onclick=()=>go(r.cur+1);
